@@ -1,118 +1,191 @@
 "use client"
 
-import * as React from "react"
+import { Textarea } from "@/components/ui/textarea"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
+import React, {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from "react"
 
-interface PromptInputContextType {
-  value: string
-  onValueChange: (value: string) => void
+type PromptInputContextType = {
   isLoading: boolean
-  onSubmit: () => void
+  value: string
+  setValue: (value: string) => void
+  maxHeight: number | string
+  onSubmit?: () => void
+  disabled?: boolean
 }
 
-const PromptInputContext = React.createContext<PromptInputContextType | null>(null)
+const PromptInputContext = createContext<PromptInputContextType>({
+  isLoading: false,
+  value: "",
+  setValue: () => {},
+  maxHeight: 240,
+  onSubmit: undefined,
+  disabled: false,
+})
 
 function usePromptInput() {
-  const context = React.useContext(PromptInputContext)
+  const context = useContext(PromptInputContext)
   if (!context) {
     throw new Error("usePromptInput must be used within a PromptInput")
   }
   return context
 }
 
-interface PromptInputProps {
-  value: string
-  onValueChange: (value: string) => void
-  isLoading: boolean
-  onSubmit: () => void
-  className?: string
+type PromptInputProps = {
+  isLoading?: boolean
+  value?: string
+  onValueChange?: (value: string) => void
+  maxHeight?: number | string
+  onSubmit?: () => void
   children: React.ReactNode
+  className?: string
 }
 
-export function PromptInput({
+function PromptInput({
+  className,
+  isLoading = false,
+  maxHeight = 240,
   value,
   onValueChange,
-  isLoading,
   onSubmit,
-  className,
   children,
 }: PromptInputProps) {
-  return (
-    <PromptInputContext.Provider value={{ value, onValueChange, isLoading, onSubmit }}>
-      <div className={cn("relative", className)}>
-        {children}
-      </div>
-    </PromptInputContext.Provider>
-  )
-}
+  const [internalValue, setInternalValue] = useState(value || "")
 
-interface PromptInputTextareaProps {
-  placeholder?: string
-  className?: string
-}
-
-export function PromptInputTextarea({ placeholder, className }: PromptInputTextareaProps) {
-  const { value, onValueChange, isLoading } = usePromptInput()
-  
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === "Enter" && !e.shiftKey) {
-      e.preventDefault()
-      if (value.trim() && !isLoading) {
-        usePromptInput().onSubmit()
-      }
-    }
+  const handleChange = (newValue: string) => {
+    setInternalValue(newValue)
+    onValueChange?.(newValue)
   }
 
   return (
-    <textarea
+    <TooltipProvider>
+      <PromptInputContext.Provider
+        value={{
+          isLoading,
+          value: value ?? internalValue,
+          setValue: onValueChange ?? handleChange,
+          maxHeight,
+          onSubmit,
+        }}
+      >
+        <div
+          className={cn(
+            "border-input bg-background rounded-3xl border p-2 shadow-xs",
+            className
+          )}
+        >
+          {children}
+        </div>
+      </PromptInputContext.Provider>
+    </TooltipProvider>
+  )
+}
+
+export type PromptInputTextareaProps = {
+  disableAutosize?: boolean
+} & React.ComponentProps<typeof Textarea>
+
+function PromptInputTextarea({
+  className,
+  onKeyDown,
+  disableAutosize = false,
+  ...props
+}: PromptInputTextareaProps) {
+  const { value, setValue, maxHeight, onSubmit, disabled } = usePromptInput()
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
+
+  useEffect(() => {
+    if (disableAutosize) return
+
+    if (!textareaRef.current) return
+    textareaRef.current.style.height = "auto"
+    textareaRef.current.style.height =
+      typeof maxHeight === "number"
+        ? `${Math.min(textareaRef.current.scrollHeight, maxHeight)}px`
+        : `min(${textareaRef.current.scrollHeight}px, ${maxHeight})`
+  }, [value, maxHeight, disableAutosize])
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault()
+      onSubmit?.()
+    }
+    onKeyDown?.(e)
+  }
+
+  return (
+    <Textarea
+      ref={textareaRef}
       value={value}
-      onChange={(e) => onValueChange(e.target.value)}
+      onChange={(e) => setValue(e.target.value)}
       onKeyDown={handleKeyDown}
-      placeholder={placeholder}
-      disabled={isLoading}
       className={cn(
-        "w-full resize-none border-0 bg-transparent p-4 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-0 disabled:cursor-not-allowed disabled:opacity-50",
-        "min-h-[60px] max-h-[200px]",
-        "rounded-xl border border-input bg-background",
+        "text-primary min-h-[44px] w-full resize-none border-none bg-transparent shadow-none outline-none focus-visible:ring-0 focus-visible:ring-offset-0",
         className
       )}
       rows={1}
-      style={{
-        height: "auto",
-        minHeight: "60px",
-      }}
-      onInput={(e) => {
-        const target = e.target as HTMLTextAreaElement
-        target.style.height = "auto"
-        target.style.height = Math.min(target.scrollHeight, 200) + "px"
-      }}
+      disabled={disabled}
+      {...props}
     />
   )
 }
 
-interface PromptInputActionsProps {
-  className?: string
-  children: React.ReactNode
-}
+type PromptInputActionsProps = React.HTMLAttributes<HTMLDivElement>
 
-export function PromptInputActions({ className, children }: PromptInputActionsProps) {
+function PromptInputActions({
+  children,
+  className,
+  ...props
+}: PromptInputActionsProps) {
   return (
-    <div className={cn("flex items-center gap-2", className)}>
+    <div className={cn("flex items-center gap-2", className)} {...props}>
       {children}
     </div>
   )
 }
 
-interface PromptInputActionProps {
-  tooltip?: string
+type PromptInputActionProps = {
   className?: string
+  tooltip: React.ReactNode
   children: React.ReactNode
+  side?: "top" | "bottom" | "left" | "right"
+} & React.ComponentProps<typeof Tooltip>
+
+function PromptInputAction({
+  tooltip,
+  children,
+  className,
+  side = "top",
+  ...props
+}: PromptInputActionProps) {
+  const { disabled } = usePromptInput()
+
+  return (
+    <Tooltip {...props}>
+      <TooltipTrigger asChild disabled={disabled}>
+        {children}
+      </TooltipTrigger>
+      <TooltipContent side={side} className={className}>
+        {tooltip}
+      </TooltipContent>
+    </Tooltip>
+  )
 }
 
-export function PromptInputAction({ tooltip, className, children }: PromptInputActionProps) {
-  return (
-    <div className={cn("", className)} title={tooltip}>
-      {children}
-    </div>
-  )
+export {
+  PromptInput,
+  PromptInputTextarea,
+  PromptInputActions,
+  PromptInputAction,
 }
