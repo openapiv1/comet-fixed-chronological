@@ -230,23 +230,12 @@ export default function Chat() {
             >
               {messages.length === 0 ? <ProjectInfo /> : null}
 {(() => {
-                // Create a flat chronological stream of all parts
+                // Create a truly chronological stream by processing each message's parts individually
                 const chronologicalStream = [];
                 
                 messages.forEach((message, messageIndex) => {
-                  // Add content as text part if exists and no parts
-                  if (message.content && (!message.parts || message.parts.length === 0)) {
-                    chronologicalStream.push({
-                      id: `${message.id}-content`,
-                      type: "text",
-                      content: message.content,
-                      role: message.role,
-                      isLatest: messageIndex === messages.length - 1
-                    });
-                  }
-                  
-                  // Add all parts in order
-                  if (message.parts) {
+                  // If message has parts, process them in order (this includes text parts mixed with tool invocations)
+                  if (message.parts && message.parts.length > 0) {
                     message.parts.forEach((part, partIndex) => {
                       chronologicalStream.push({
                         id: `${message.id}-part-${partIndex}`,
@@ -256,6 +245,16 @@ export default function Chat() {
                         role: message.role,
                         isLatest: messageIndex === messages.length - 1 && partIndex === message.parts.length - 1
                       });
+                    });
+                  } 
+                  // Only add content if there are NO parts (standalone message)
+                  else if (message.content) {
+                    chronologicalStream.push({
+                      id: `${message.id}-content`,
+                      type: "text",
+                      content: message.content,
+                      role: message.role,
+                      isLatest: messageIndex === messages.length - 1
                     });
                   }
                 });
@@ -338,23 +337,12 @@ export default function Chat() {
         >
 {messages.length === 0 ? <ProjectInfo /> : null}
 {(() => {
-                // Create a flat chronological stream of all parts
+                // Create a truly chronological stream by processing each message's parts individually
                 const chronologicalStream = [];
                 
                 messages.forEach((message, messageIndex) => {
-                  // Add content as text part if exists and no parts
-                  if (message.content && (!message.parts || message.parts.length === 0)) {
-                    chronologicalStream.push({
-                      id: `${message.id}-content`,
-                      type: "text",
-                      content: message.content,
-                      role: message.role,
-                      isLatest: messageIndex === messages.length - 1
-                    });
-                  }
-                  
-                  // Add all parts in order
-                  if (message.parts) {
+                  // If message has parts, process them in order (this includes text parts mixed with tool invocations)
+                  if (message.parts && message.parts.length > 0) {
                     message.parts.forEach((part, partIndex) => {
                       chronologicalStream.push({
                         id: `${message.id}-part-${partIndex}`,
@@ -364,6 +352,16 @@ export default function Chat() {
                         role: message.role,
                         isLatest: messageIndex === messages.length - 1 && partIndex === message.parts.length - 1
                       });
+                    });
+                  } 
+                  // Only add content if there are NO parts (standalone message)
+                  else if (message.content) {
+                    chronologicalStream.push({
+                      id: `${message.id}-content`,
+                      type: "text",
+                      content: message.content,
+                      role: message.role,
+                      isLatest: messageIndex === messages.length - 1
                     });
                   }
                 });

@@ -46,12 +46,17 @@ export const Input = ({
       onValueChange={handleValueChange}
       isLoading={isLoadingOrSubmitted}
       onSubmit={handleSubmit}
-      className="w-full"
+      className="w-full relative"
     >
-      <PromptInputTextarea 
-        placeholder="Tell me what to do..." 
-      />
-      <PromptInputActions className="absolute right-2 top-1/2 -translate-y-1/2">
+      <div className="flex items-end gap-2">
+        <div className="flex-1">
+          <PromptInputTextarea 
+            placeholder="Tell me what to do..." 
+            className="pr-12"
+          />
+        </div>
+      </div>
+      <PromptInputActions className="absolute right-3 bottom-3">
         <PromptInputAction
           tooltip={isLoadingOrSubmitted ? "Stop generation" : "Send message"}
         >
